@@ -1,0 +1,14 @@
+# Ignore Python cache
+__pycache__/
+*.py[cod]
+*~
+
+# Ignore node_modules if used
+node_modules/
+
+# Ignore virtual environments
+venv/
+.env
+
+# Misc
+.DS_Store
