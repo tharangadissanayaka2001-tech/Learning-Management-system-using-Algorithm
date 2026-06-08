@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eSHA-256 Cryptographic Sandbox</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Dashboard Header -->
+        <header>
+            <div class="logo-container">
+                <span class="logo-badge">eSHA-256</span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">Cryptographic Toolset</span>
+            </div>
+            <h1>eSHA-256 Hash Sandbox</h1>
+            <p>Explore context-aware adaptive salting and compare hashes bit-by-bit</p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="sandbox-tab">Sandbox Console</button>
+            <button class="tab-btn" data-tab="compare-tab">Two-Word Comparator</button>
+            <button class="tab-btn" data-tab="explainer-tab">Algorithm Explainer</button>
+            <button class="tab-btn" data-tab="attack-tab">Rainbow Table Demo</button>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- Tab 1: Single Sandbox Tab                  -->
+        <!-- ========================================== -->
+        <main id="sandbox-tab" class="panel active">
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-purple">⚙️</span> Interactive Hashing Input
+                </div>
+                <div class="input-group">
+                    <label for="sandbox-input">Enter Text to Hash:</label>
+                    <textarea id="sandbox-input" placeholder="Type password or text here to generate hashes..."></textarea>
+                </div>
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button class="btn" id="lock-salt-btn">🔒 Lock Salt</button>
+                    <button class="btn btn-secondary" id="regen-salt-btn">🔄 Regenerate Salt</button>
+                </div>
+            </div>
+
+            <!-- Input Analysis Metadata -->
+            <div class="grid-4" style="margin-bottom: 2rem;">
+                <div class="metric-card">
+                    <div id="m-length" class="metric-val text-cyan">0 B</div>
+                    <div class="metric-lbl">Input Length</div>
+                </div>
+                <div class="metric-card">
+                    <div id="m-entropy" class="metric-val text-purple">0.0000</div>
+                    <div class="metric-lbl">Shannon Entropy</div>
+                </div>
+                <div class="metric-card">
+                    <div id="m-salt-len" class="metric-val text-green">16 B</div>
+                    <div class="metric-lbl">Salt Length</div>
+                </div>
+                <div class="metric-card">
+                    <div id="m-fingerprint" class="metric-val text-cyan">0:0.0000</div>
+                    <div class="metric-lbl">Fingerprint Context</div>
+                </div>
+            </div>
+
+            <!-- Hashing Outputs -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-cyan">⚡</span> Cryptographic Output Values
+                </div>
+                
+                <!-- Generated Adaptive Salt -->
+                <div class="output-header" style="margin-top: 0.5rem;">
+                    <div class="output-title">Adaptive Context-Aware Salt (Hex)</div>
+                    <button class="copy-btn" onclick="copyToClipboard('esha-salt-out', 'Salt')">📋 Copy</button>
+                </div>
+                <div id="esha-salt-out" class="output-box text-green">No salt generated</div>
+                
+                <!-- eSHA-256 Hash -->
+                <div class="output-header" style="margin-top: 1.5rem;">
+                    <div class="output-title">eSHA-256 Hash H(Salt || Input || Salt)</div>
+                    <button class="copy-btn" onclick="copyToClipboard('esha-hash-out', 'eSHA-256 hash')">📋 Copy</button>
+                </div>
+                <div id="esha-hash-out" class="output-box text-purple" style="font-weight: bold;">No hash calculated</div>
+                
+                <!-- Standard SHA-256 Hash -->
+                <div class="output-header" style="margin-top: 1.5rem;">
+                    <div class="output-title">Standard SHA-256 Hash H(Input)</div>
+                    <button class="copy-btn" onclick="copyToClipboard('sha-hash-out', 'Standard SHA-256 hash')">📋 Copy</button>
+                </div>
+                <div id="sha-hash-out" class="output-box text-cyan">No hash calculated</div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- Tab 2: Two-Word Comparator Tab            -->
+        <!-- ========================================== -->
+        <main id="compare-tab" class="panel">
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-purple">⚖️</span> Side-by-Side Comparison Sandbox
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 1.25rem; font-size: 0.95rem;">
+                    Compare the outputs of standard SHA-256 and adaptive eSHA-256 for two similar words (e.g. <code>password</code> and <code>Password</code>) to observe the avalanche effect.
+                </p>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label for="comp-input-a">Input Word A:</label>
+                        <input type="text" id="comp-input-a" value="password" placeholder="Enter first word...">
+                    </div>
+                    <div class="input-group">
+                        <label for="comp-input-b">Input Word B:</label>
+                        <input type="text" id="comp-input-b" value="Password" placeholder="Enter second word...">
+                    </div>
+                </div>
+                
+                <!-- Salting configuration -->
+                <label class="toggle-container">
+                    <span class="switch">
+                        <input type="checkbox" id="same-salt-toggle" checked>
+                        <span class="slider"></span>
+                    </span>
+                    <span style="font-size: 0.95rem; font-weight: 500;">
+                        Use Same Salt for comparison (Isolates effect of data changes)
+                    </span>
+                </label>
+            </div>
+
+            <!-- Comparison Output Boxes -->
+            <div class="comparison-grid">
+                <!-- Standard SHA-256 Box -->
+                <div class="card">
+                    <div class="card-title text-cyan">Standard SHA-256 Hash Comparison</div>
+                    
+                    <div class="comparison-row">
+                        <div class="output-title">Hash A</div>
+                        <div id="sha-diff-a" class="output-box diff-display"></div>
+                    </div>
+                    <div class="comparison-row">
+                        <div class="output-title">Hash B</div>
+                        <div id="sha-diff-b" class="output-box diff-display"></div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1.5rem; margin-top: 1.25rem;">
+                        <div>
+                            <div class="output-title">Bit Differences</div>
+                            <div id="sha-bit-diff" style="font-size: 1.5rem; font-weight: 700; color: var(--text-bright);">0 / 256</div>
+                        </div>
+                        <div>
+                            <div class="output-title">Avalanche Effect</div>
+                            <div id="sha-avalanche" style="font-size: 1.5rem; font-weight: 700; color: var(--secondary);">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- eSHA-256 Box -->
+                <div class="card">
+                    <div class="card-title text-purple">eSHA-256 Hash Comparison</div>
+                    
+                    <div class="comparison-row">
+                        <div class="output-title">Salt A</div>
+                        <div id="esha-salt-a" class="output-box text-green" style="font-size: 0.8rem; padding: 0.5rem 0.8rem;"></div>
+                    </div>
+                    <div class="comparison-row">
+                        <div class="output-title">Salt B</div>
+                        <div id="esha-salt-b" class="output-box text-green" style="font-size: 0.8rem; padding: 0.5rem 0.8rem;"></div>
+                    </div>
+                    
+                    <div class="comparison-row">
+                        <div class="output-title">Hash A</div>
+                        <div id="esha-diff-a" class="output-box diff-display"></div>
+                    </div>
+                    <div class="comparison-row">
+                        <div class="output-title">Hash B</div>
+                        <div id="esha-diff-b" class="output-box diff-display"></div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1.5rem; margin-top: 1.25rem;">
+                        <div>
+                            <div class="output-title">Bit Differences</div>
+                            <div id="esha-bit-diff" style="font-size: 1.5rem; font-weight: 700; color: var(--text-bright);">0 / 256</div>
+                        </div>
+                        <div>
+                            <div class="output-title">Avalanche Effect</div>
+                            <div id="esha-avalanche" style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bit Grid Visualizer Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-purple">🌐</span> 256-Bit Difference Grid Map (eSHA-256)
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    Each block represents one bit index in the 256-bit hash. 
+                    <span class="text-green">Green</span> blocks represent identical bits, while <span class="text-red">Red</span> blocks represent flipped/differing bits. Hover over blocks to inspect individual bits.
+                </p>
+                <div class="bit-grid" id="bit-grid"></div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- Tab 3: Algorithm Explainer Tab            -->
+        <!-- ========================================== -->
+        <main id="explainer-tab" class="panel">
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-green">📖</span> eSHA-256 Pipeline Mechanics
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    See how your active Sandbox input parses dynamically through each cryptographic block of the extended SHA-256 layout:
+                </p>
+                
+                <div class="steps-container">
+                    <!-- Step 1 -->
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Entropy & Context Profiling</div>
+                            <div class="step-desc">
+                                We measure the Shannon Entropy (character variance) and length of the input data to gauge input strength and structure.
+                            </div>
+                            <div class="step-desc" style="font-weight: 500; color: var(--text-bright);">
+                                Active values:
+                                <ul style="margin-left: 1.5rem; font-weight: 400; color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                                    <li id="exp-val-input">Loading input...</li>
+                                    <li id="exp-val-entropy">Loading entropy...</li>
+                                    <li id="exp-val-length">Loading length...</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Adaptive Salt Sizing</div>
+                            <div class="step-desc">
+                                The salt length adjusts dynamically based on the input's Shannon Entropy, ranging from 16 to 24 bytes.
+                            </div>
+                            <div class="step-math" id="exp-val-salt-len">Salt Length = 16 + floor(min(entropy, 8.0))</div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Context Fingerprint Assembly</div>
+                            <div class="step-desc">
+                                A context-dependent fingerprint string is built combining the length and rounded entropy, then hashed to produce a static 32-byte structural fingerprint block.
+                            </div>
+                            <div class="step-desc" style="font-weight: 500; color: var(--text-bright);">
+                                Fingerprint string:
+                                <div class="output-box" id="exp-val-fingerprint" style="margin-bottom: 0.5rem; padding: 0.5rem 0.8rem; font-size: 0.85rem;"></div>
+                                Fingerprint SHA-256 hash (Context Lock):
+                                <div class="output-box text-cyan" id="exp-fingerprint-hash" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;">Loading hash...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="step-card">
+                        <div class="step-num">4</div>
+                        <div class="step-content">
+                            <div class="step-title">XOR Mixing & Salt Bleeding</div>
+                            <div class="step-desc">
+                                A cryptographically secure random sequence (os.urandom / window.crypto) is XORed with the context hash to tie the salt structure to the input properties while remaining highly random.
+                            </div>
+                            <div class="step-desc" style="font-weight: 500; color: var(--text-bright);">
+                                Cryptographic random base component:
+                                <div class="output-box text-green" id="exp-rand-comp" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;">Loading random...</div>
+                            </div>
+                            <div class="step-math">Salt[i] = RandomComponent[i] ^ FingerprintHash[i % 32]</div>
+                        </div>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div class="step-card">
+                        <div class="step-num">5</div>
+                        <div class="step-content">
+                            <div class="step-title">Wrap-around Cryptographic Hash</div>
+                            <div class="step-desc">
+                                The final output wraps the input bytes from both sides with the mixed salt to defend against length-extension, rainbow table, and dictionary attacks.
+                            </div>
+                            <div class="step-math">eSHA-256 = SHA-256(Salt || Input || Salt)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- Tab 4: Rainbow Table Demo Tab              -->
+        <!-- ========================================== -->
+        <main id="attack-tab" class="panel">
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-purple">🛡️</span> Defending Against Rainbow Table Attacks
+                </div>
+                
+                <!-- Theoretical explanation provided by user -->
+                <div class="showcase-text-card">
+                    <h3 style="margin-bottom: 0.5rem; font-weight: 600;">The Problem</h3>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.6;">
+                        Standard SHA-256 is highly secure, but it is <strong>deterministic</strong>—the exact same input always produces the exact same hash. Because of this predictability, hackers can use pre-computed "cheat sheets" called <strong>rainbow tables</strong> to crack stolen password databases instantly.
+                    </p>
+                    
+                    <h3 style="margin-bottom: 0.5rem; font-weight: 600; color: var(--secondary);">The Solution</h3>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.6;">
+                        We designed <strong>eSHA-256</strong>. It introduces an <strong>adaptive, context-aware salting mechanism</strong>. Before hashing, the algorithm analyzes the input data, generates a unique random salt based on the data's entropy (randomness), and mixes it in.
+                    </p>
+                    
+                    <h3 style="margin-bottom: 0.5rem; font-weight: 600; color: var(--success);">The Result</h3>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                        Every single hash becomes <strong>entirely unique</strong>. This neutralizes mass pre-computation attacks while keeping the system fast enough for real-world use.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interactive Demo Dashboard -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-cyan">🎮</span> Interactive Attack Simulator
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 1.25rem; font-size: 0.95rem;">
+                    Select a common weak password below, pretend an attacker has stolen the database, and run a rainbow table lookup simulation to see if it gets cracked!
+                </p>
+                
+                <div style="display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                    <div class="input-group" style="margin-bottom: 0; flex-grow: 1; min-width: 250px;">
+                        <label for="attack-password-select">Choose Password to Leak:</label>
+                        <select id="attack-password-select" style="background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.8rem 1rem; color: var(--text-bright); font-size: 1rem; font-family: var(--font-outfit); width: 100%;">
+                            <option value="password">password (Common rank #1)</option>
+                            <option value="123456">123456 (Common rank #2)</option>
+                            <option value="admin">admin (Common rank #3)</option>
+                            <option value="qwerty">qwerty (Common rank #4)</option>
+                            <option value="letmein123">letmein123 (Common rank #5)</option>
+                            <option value="secret">secret (Common rank #6)</option>
+                            <option value="custom">-- Type custom password --</option>
+                        </select>
+                    </div>
+                    <div class="input-group" id="custom-password-group" style="margin-bottom: 0; flex-grow: 1; min-width: 250px; display: none;">
+                        <label for="attack-password-input">Type Custom Password:</label>
+                        <input type="text" id="attack-password-input" placeholder="Type password here...">
+                    </div>
+                    <button class="btn" id="simulate-attack-btn" style="height: 46px;">⚡ Run Attack Simulation</button>
+                </div>
+
+                <div class="showcase-grid">
+                    <!-- Standard SHA-256 Card -->
+                    <div class="comparison-box" style="border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 1.25rem;">
+                        <h4 style="font-weight: 600; color: var(--secondary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                            🔒 Standard SHA-256 (Leaked Database Record)
+                        </h4>
+                        <div class="output-title">Leaked Hash Value</div>
+                        <div id="leak-sha-hash" class="output-box" style="font-size: 0.8rem; padding: 0.6rem 0.8rem; margin-bottom: 1rem;">Click Run Attack to simulate...</div>
+                        
+                        <div class="output-title">Rainbow Table Match Status</div>
+                        <div>
+                            <div id="leak-sha-status" class="status-badge idle">⏳ Waiting to run...</div>
+                        </div>
+                        <p id="leak-sha-explain" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.75rem; line-height: 1.4;">
+                            Standard SHA-256 does not use salt. The hash generated matches the pre-computed hash in the attacker's lookup table, allowing instant decryption.
+                        </p>
+                    </div>
+
+                    <!-- eSHA-256 Card -->
+                    <div class="comparison-box" style="border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 1.25rem;">
+                        <h4 style="font-weight: 600; color: var(--primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                            🛡️ eSHA-256 (Leaked Database Record)
+                        </h4>
+                        <div class="output-title">Context-Aware Adaptive Salt</div>
+                        <div id="leak-esha-salt" class="output-box text-green" style="font-size: 0.8rem; padding: 0.6rem 0.8rem; margin-bottom: 0.75rem;">Waiting to run...</div>
+                        
+                        <div class="output-title">Leaked Hash Value H(Salt || Password || Salt)</div>
+                        <div id="leak-esha-hash" class="output-box" style="font-size: 0.8rem; padding: 0.6rem 0.8rem; margin-bottom: 1rem;">Click Run Attack to simulate...</div>
+                        
+                        <div class="output-title">Rainbow Table Match Status</div>
+                        <div>
+                            <div id="leak-esha-status" class="status-badge idle">⏳ Waiting to run...</div>
+                        </div>
+                        <p id="leak-esha-explain" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.75rem; line-height: 1.4;">
+                            Because eSHA-256 generated a unique context-aware salt, the resulting hash is randomized. It does not exist in standard pre-computed rainbow tables, protecting the password!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attacker's Table view -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="text-cyan">📂</span> Attacker's Pre-computed Rainbow Table (Partial View)
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+                    This table represents the attacker's pre-calculated "cheat sheet" containing standard SHA-256 hashes of the most common passwords.
+                </p>
+                <div style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.2);">
+                    <table class="attacker-table">
+                        <thead>
+                            <tr>
+                                <th>Plaintext Password</th>
+                                <th>Pre-computed Standard SHA-256 Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rainbow-table-rows">
+                            <!-- Populated dynamically in app.js -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Clipboard Toast Notification -->
+    <div id="toast" class="toast">
+        <span style="font-size: 1.1rem;">✅</span>
+        <span id="toast-text">Text copied!</span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
